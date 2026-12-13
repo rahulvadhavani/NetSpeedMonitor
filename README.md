@@ -154,30 +154,6 @@ Output binary: `target\release\NetSpeedMonitor.exe`
 
 ---
 
-## How to Publish This Project on GitHub
-
-1. **Create a new public repository on GitHub** named `NetSpeedMonitor` under your account (do **not** initialize it with a README or license, since this folder already has them).
-2. **Stage and commit all project files** inside `C:\xampp8.2\htdocs\rv-pract\NetSpeedMonitor`:
-   ```powershell
-   cd C:\xampp8.2\htdocs\rv-pract\NetSpeedMonitor
-   git status
-   git add .
-   git commit -m "feat: initial open-source release of NetSpeedMonitor"
-   ```
-3. **Link your GitHub remote and push `main`:**
-   ```powershell
-   git branch -M main
-   git remote add origin https://github.com/RahulVadhvani/NetSpeedMonitor.git
-   git push -u origin main
-   ```
-4. **Create an automatic GitHub Release with `NetSpeedMonitor.exe` attached:**
-   Push a version tag (`v1.0.0`), and the included [GitHub Actions workflow](.github/workflows/ci.yml) will automatically run tests, clippy, compile `NetSpeedMonitor.exe`, and publish a GitHub Release with the `.exe` downloadable asset:
-   ```powershell
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-5. *(Optional)* Update the repository URL in `Cargo.toml` and badge URL in `README.md` if your GitHub username differs from `RahulVadhvani`.
-
 ---
 
 ## Developer
