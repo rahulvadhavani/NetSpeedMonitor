@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="260" viewBox="0 0 840 260" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="840" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="50%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="840" height="260" rx="18" fill="url(#bg)"/>
+  <text x="420" y="42" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#F8FAFC">NetSpeedMonitor for Windows</text>
+  <text x="420" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#94A3B8">Real-Time Upload / Download Speed + CPU &amp; Memory % • 100% Local • ~2.5 MB RAM • Windows 7–11</text>
+
+  <!-- Dark Taskbar Preview -->
+  <text x="220" y="102" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">Dark Taskbar Theme</text>
+  <rect x="40" y="114" width="360" height="86" rx="12" fill="#18181B" stroke="#3F3F46" stroke-width="1"/>
+  <!-- Pill Dark -->
+  <g filter="url(#shadow)">
+    <rect x="84" y="123" width="272" height="68" rx="16" fill="#2A2A2E" fill-opacity="0.92" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+    <!-- Up arrow -->
+    <path d="M108 148 V135 M108 135 L103 140 M108 135 L113 140" stroke="#A0A0A8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Down arrow -->
+    <path d="M108 164 V177 M108 177 L103 172 M108 177 L113 172" stroke="#A0A0A8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="124" y="147" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#F5F5F7">310 KB/s</text>
+    <text x="124" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#F5F5F7">2.4 MB/s</text>
+    <!-- Divider -->
+    <line x1="234" y1="135" x2="234" y2="179" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+    <!-- CPU Chip Icon -->
+    <rect x="250" y="135" width="13" height="13" stroke="#A0A0A8" stroke-width="1.8"/>
+    <rect x="254" y="139" width="5" height="5" fill="#A0A0A8"/>
+    <path d="M254 135 V131.5 M259 135 V131.5 M254 148 V151.5 M259 148 V151.5 M250 139 H246.5 M250 144 H246.5 M263 139 H266.5 M263 144 H266.5" stroke="#A0A0A8" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- RAM Stick Icon -->
+    <rect x="247" y="164" width="19" height="10" stroke="#A0A0A8" stroke-width="1.8"/>
+    <rect x="250" y="166.5" width="3" height="5" fill="#A0A0A8"/>
+    <rect x="255" y="166.5" width="3" height="5" fill="#A0A0A8"/>
+    <rect x="260" y="166.5" width="3" height="5" fill="#A0A0A8"/>
+    <path d="M250 174 V177.5 M254.3 174 V177.5 M258.6 174 V177.5 M263 174 V177.5" stroke="#A0A0A8" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="278" y="147" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#F5F5F7">18%</text>
+    <text x="278" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#F5F5F7">62%</text>
+  </g>
+
+  <!-- Light Taskbar Preview -->
+  <text x="620" y="102" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#CBD5E1">Light Taskbar Theme</text>
+  <rect x="440" y="114" width="360" height="86" rx="12" fill="#E4E4E7" stroke="#D4D4D8" stroke-width="1"/>
+  <!-- Pill Light -->
+  <g filter="url(#shadow)">
+    <rect x="484" y="123" width="272" height="68" rx="16" fill="#F7F7FA" fill-opacity="0.96" stroke="#000000" stroke-opacity="0.14" stroke-width="1.5"/>
+    <!-- Up arrow -->
+    <path d="M508 148 V135 M508 135 L503 140 M508 135 L513 140" stroke="#6B6B70" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Down arrow -->
+    <path d="M508 164 V177 M508 177 L503 172 M508 177 L513 172" stroke="#6B6B70" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="524" y="147" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#141416">310 KB/s</text>
+    <text x="524" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#141416">2.4 MB/s</text>
+    <!-- Divider -->
+    <line x1="634" y1="135" x2="634" y2="179" stroke="#000000" stroke-opacity="0.22" stroke-width="1.5"/>
+    <!-- CPU Chip Icon -->
+    <rect x="650" y="135" width="13" height="13" stroke="#6B6B70" stroke-width="1.8"/>
+    <rect x="654" y="139" width="5" height="5" fill="#6B6B70"/>
+    <path d="M654 135 V131.5 M659 135 V131.5 M654 148 V151.5 M659 148 V151.5 M650 139 H646.5 M650 144 H646.5 M663 139 H666.5 M663 144 H666.5" stroke="#6B6B70" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- RAM Stick Icon -->
+    <rect x="647" y="164" width="19" height="10" stroke="#6B6B70" stroke-width="1.8"/>
+    <rect x="650" y="166.5" width="3" height="5" fill="#6B6B70"/>
+    <rect x="655" y="166.5" width="3" height="5" fill="#6B6B70"/>
+    <rect x="660" y="166.5" width="3" height="5" fill="#6B6B70"/>
+    <path d="M650 174 V177.5 M654.3 174 V177.5 M658.6 174 V177.5 M663 174 V177.5" stroke="#6B6B70" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="678" y="147" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#141416">18%</text>
+    <text x="678" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#141416">62%</text>
+  </g>
+
+  <text x="420" y="236" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748B">Built with pure Rust + Win32 / GDI+ • Zero external runtimes • Developed by Rahul Vadhvani</text>
+</svg>

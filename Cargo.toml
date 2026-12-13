@@ -1,0 +1,40 @@
+[package]
+name = "netspeedmonitor"
+version = "1.0.0"
+edition = "2024"
+authors = ["Rahul Vadhvani"]
+license = "MIT"
+description = "Ultra-lightweight, 100% local Windows taskbar monitor for real-time internet speed, CPU, and memory usage"
+repository = "https://github.com/RahulVadhvani/NetSpeedMonitor"
+readme = "README.md"
+keywords = ["windows", "taskbar", "network-monitor", "cpu", "rust"]
+categories = ["os::windows-apis", "network-programming"]
+
+[[bin]]
+name = "NetSpeedMonitor"
+path = "src/main.rs"
+
+[dependencies]
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_GdiPlus",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Security",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
