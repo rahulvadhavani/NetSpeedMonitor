@@ -28,8 +28,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     DestroyWindow, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowExW, FindWindowW,
     GW_HWNDPREV, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetShellWindow,
     GetSystemMetrics, GetWindow, GetWindowLongPtrW, GetWindowRect, HICON, HWND_TOPMOST, IDC_ARROW,
-    IDOK, IsWindowVisible, KillTimer, LoadCursorW, MA_NOACTIVATE, MB_ICONINFORMATION, MB_OK,
-    MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, MSG, MessageBoxW, PostMessageW,
+    IDOK, IsWindowVisible, KillTimer, LoadCursorW, LoadIconW, MA_NOACTIVATE, MB_ICONINFORMATION,
+    MB_OK, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, MSG, MessageBoxW, PostMessageW,
     PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SM_CXVIRTUALSCREEN,
     SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE,
     SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetCursor, SetForegroundWindow, SetTimer,
@@ -1284,6 +1284,7 @@ pub fn run_event_loop() {
     unsafe {
         let hinstance = GetModuleHandleW(null());
         let class_name = to_wide_null("NetSpeedMonitorOverlayWnd");
+        let app_icon = LoadIconW(hinstance, std::ptr::without_provenance::<u16>(1));
 
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
@@ -1292,12 +1293,12 @@ pub fn run_event_loop() {
             cbClsExtra: 0,
             cbWndExtra: std::mem::size_of::<*mut AppState>() as i32,
             hInstance: hinstance,
-            hIcon: null_mut(),
+            hIcon: app_icon,
             hCursor: LoadCursorW(null_mut(), IDC_ARROW),
             hbrBackground: null_mut(),
             lpszMenuName: null(),
             lpszClassName: class_name.as_ptr(),
-            hIconSm: null_mut(),
+            hIconSm: app_icon,
         };
 
         if RegisterClassExW(&wc) == 0 {

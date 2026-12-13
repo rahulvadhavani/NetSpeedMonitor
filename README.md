@@ -4,10 +4,10 @@
 
 **Ultra-lightweight, 100% local Windows taskbar monitor for real-time internet speed, CPU, and memory usage.**
 
-[![Build & Release](https://github.com/RahulVadhvani/NetSpeedMonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/RahulVadhvani/NetSpeedMonitor/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform: Windows 7-11](https://img.shields.io/badge/Windows-7%20%7C%208%20%7C%208.1%20%7C%2010%20%7C%2011-0078D4.svg)](#windows-compatibility)
-[![Built with Rust](https://img.shields.io/badge/Rust-Pure%20Win32%20%2B%20GDI%2B-orange.svg)](#architecture)
+[![Build and Release workflow](docs/images/badge-ci.svg)](https://github.com/RahulVadhvani/NetSpeedMonitor/actions/workflows/ci.yml)
+[![License: MIT](docs/images/badge-license.svg)](LICENSE)
+[![Platform: Windows 7-11](docs/images/badge-windows.svg)](#windows-compatibility)
+[![Built with Rust](docs/images/badge-rust.svg)](#architecture)
 
 <br/>
 
@@ -24,10 +24,6 @@
 Unlike Electron or .NET overlays, NetSpeedMonitor uses direct Win32 + GDI+ layered rendering, reads kernel counters with zero steady-state heap allocations, runs in Windows Efficiency Mode (EcoQoS), and consumes **~2.5 MB RAM** with **~0% idle CPU**.
 
 ### Design Reference & Pill Layout
-
-<p align="center">
-  <img src="docs/images/design-reference.png" alt="Design Reference" width="360" />
-</p>
 
 - **Left Column:** Crisp vector `↑` upload and `↓` download speed arrows with compact auto-scaling units (`B/s`, `KB/s`, `MB/s`, `GB/s` or `bps`, `Kbps`, `Mbps`, `Gbps`).
 - **Right Column:** Vector **CPU microchip** icon (`%`) and **RAM module** icon (`%`).
@@ -51,6 +47,7 @@ Unlike Electron or .NET overlays, NetSpeedMonitor uses direct Win32 + GDI+ layer
 - **Background Operation & Quick Controls:**
   - Closing or hiding the overlay (`WM_CLOSE` or left-clicking the tray icon) keeps the app running quietly in the System Tray.
   - Only clicking **Exit** terminates the background process.
+- **Branded Windows Icon:** The multi-resolution icon is embedded in the executable and used by the app window; the tray icon retains its live upload/download status colors.
 
 ---
 
@@ -107,6 +104,8 @@ All post-Windows 7 APIs (`SetProcessDpiAwarenessContext`, `GetDpiForWindow`, `Se
 ```text
 NetSpeedMonitor/
 ├── .github/workflows/ci.yml   # Automated CI + Release .exe builds
+├── assets/                    # Embedded Windows application icon
+├── build.rs                   # Embeds the .ico resource into the executable
 ├── docs/images/               # README diagrams & design references
 ├── src/
 │   ├── main.rs                # Single-instance mutex, subsystem=windows entry
@@ -135,6 +134,7 @@ Local configuration is saved in plain text at:
 - Windows 7 / 8 / 8.1 / 10 / 11 (x64)
 - [Rust](https://rustup.rs/) (`x86_64-pc-windows-msvc`)
 - Visual Studio Build Tools (MSVC linker + Windows SDK)
+- Windows SDK Resource Compiler (`rc.exe`), included with the Windows SDK
 
 ### Commands
 
