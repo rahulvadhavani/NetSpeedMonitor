@@ -31,26 +31,27 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
-    DestroyWindow, DispatchMessageW, EVENT_SYSTEM_FOREGROUND, FindWindowExW, FindWindowW,
-    GW_HWNDPREV, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetShellWindow,
-    GetSystemMetrics, GetWindow, GetWindowLongPtrW, GetWindowRect, HICON, HWND_TOPMOST, IDC_ARROW,
-    IDOK, IsWindowVisible, KillTimer, LoadCursorW, LoadIconW, MA_NOACTIVATE, MB_ICONINFORMATION,
-    MB_OK, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, MSG, MessageBoxW, PostMessageW,
-    PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SM_CXVIRTUALSCREEN,
-    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetCursor, SetForegroundWindow, SetTimer,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RETURNCMD,
-    TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, WINEVENT_OUTOFCONTEXT,
-    WINEVENT_SKIPOWNPROCESS, WM_CLOSE, WM_CREATE, WM_DESTROY, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_NCDESTROY, WM_NULL, WM_RBUTTONUP,
-    WM_SETCURSOR, WM_SETTINGCHANGE, WM_TIMER, WM_USER, WNDCLASSEXW, WS_EX_LAYERED,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    DestroyWindow, DispatchMessageW, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW, EVENT_SYSTEM_FOREGROUND,
+    FindWindowExW, FindWindowW, GW_HWNDPREV, GetClassNameW, GetCursorPos, GetForegroundWindow,
+    GetMessageW, GetShellWindow, GetSystemMetrics, GetWindow, GetWindowLongPtrW, GetWindowRect,
+    HICON, HWND_TOPMOST, IDC_ARROW, IDOK, IsWindowVisible, KillTimer, LoadCursorW, LoadIconW,
+    MA_NOACTIVATE, MB_ICONINFORMATION, MB_OK, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED,
+    MSG, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassExW, RegisterWindowMessageW,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_HIDE,
+    SW_SHOWNA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetCursor,
+    SetForegroundWindow, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow, TPM_BOTTOMALIGN,
+    TPM_LEFTALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage,
+    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_CLOSE, WM_CREATE, WM_DESTROY,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_NCDESTROY,
+    WM_NULL, WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE, WM_TIMER, WM_USER, WNDCLASSEXW,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
 
 const WM_TRAY_ICON: u32 = WM_USER + 100;
 const WM_ENSURE_TOPMOST: u32 = WM_USER + 101;
+const WM_TRAY_OVERFLOW_CHANGED: u32 = WM_USER + 102;
 const TIMER_SAMPLE_ID: usize = 1;
 const WINDOWS_11_WIDGETS_RESERVE_DIP: f32 = 150.0;
 const FULLSCREEN_HIDE_DELAY: Duration = Duration::from_millis(1500);
@@ -486,6 +487,13 @@ impl AppState {
 
     fn sync_position_and_visibility(&mut self) {
         if !self.is_overlay_wanted() {
+            unsafe {
+                ShowWindow(self.hwnd, SW_HIDE);
+            }
+            return;
+        }
+
+        if tray_overflow_overlaps(self.hwnd) {
             unsafe {
                 ShowWindow(self.hwnd, SW_HIDE);
             }
@@ -1122,6 +1130,35 @@ fn is_window_behind(hwnd: HWND, target_hwnd: HWND) -> bool {
     }
 }
 
+fn rectangles_intersect(a: &RECT, b: &RECT) -> bool {
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+fn tray_overflow_overlaps(overlay_hwnd: HWND) -> bool {
+    const OVERFLOW_WINDOW_CLASSES: [&str; 2] = [
+        "NotifyIconOverflowWindow",
+        "TopLevelWindowForOverflowXamlIsland",
+    ];
+
+    unsafe {
+        let mut overlay_rect: RECT = std::mem::zeroed();
+        if GetWindowRect(overlay_hwnd, &mut overlay_rect) == 0 {
+            return false;
+        }
+
+        OVERFLOW_WINDOW_CLASSES.iter().any(|class| {
+            let class_name = to_wide_null(class);
+            let popup = FindWindowW(class_name.as_ptr(), null());
+            if popup.is_null() || IsWindowVisible(popup) == 0 {
+                return false;
+            }
+            let mut popup_rect: RECT = std::mem::zeroed();
+            GetWindowRect(popup, &mut popup_rect) != 0
+                && rectangles_intersect(&overlay_rect, &popup_rect)
+        })
+    }
+}
+
 fn is_fullscreen_active(self_hwnd: HWND, target_mon_hwnd: HWND) -> bool {
     let mut state = 0i32;
     let hr = unsafe { SHQueryUserNotificationState(&mut state) };
@@ -1185,6 +1222,40 @@ unsafe extern "system" fn win_event_proc(
     if raw != 0 {
         unsafe {
             PostMessageW(raw as HWND, WM_ENSURE_TOPMOST, 0, 0);
+        }
+    }
+}
+
+unsafe extern "system" fn tray_overflow_event_proc(
+    _hook: HWINEVENTHOOK,
+    _event: u32,
+    hwnd: HWND,
+    _id_object: i32,
+    id_child: i32,
+    _event_thread: u32,
+    _event_time: u32,
+) {
+    if hwnd.is_null() || id_child != 0 {
+        return;
+    }
+
+    let mut class_buf = [0u16; 64];
+    let class_len = unsafe { GetClassNameW(hwnd, class_buf.as_mut_ptr(), class_buf.len() as i32) };
+    if class_len <= 0 {
+        return;
+    }
+    let class = String::from_utf16_lossy(&class_buf[..class_len as usize]);
+    if !matches!(
+        class.as_str(),
+        "NotifyIconOverflowWindow" | "TopLevelWindowForOverflowXamlIsland"
+    ) {
+        return;
+    }
+
+    let raw = OVERLAY_HWND.load(Ordering::Relaxed);
+    if raw != 0 {
+        unsafe {
+            PostMessageW(raw as HWND, WM_TRAY_OVERFLOW_CHANGED, 0, 0);
         }
     }
 }
@@ -1336,6 +1407,15 @@ unsafe extern "system" fn wnd_proc(
             }
             0
         }
+        WM_TRAY_OVERFLOW_CHANGED => {
+            if !state_ptr.is_null() {
+                let state = unsafe { &mut *state_ptr };
+                state.sync_position_and_visibility();
+                state.redraw(false);
+                state.raise_topmost();
+            }
+            0
+        }
         WM_LBUTTONUP => {
             if !state_ptr.is_null() {
                 let state = unsafe { &mut *state_ptr };
@@ -1457,6 +1537,15 @@ pub fn run_event_loop() {
             0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
         );
+        let tray_overflow_hook = SetWinEventHook(
+            EVENT_OBJECT_SHOW,
+            EVENT_OBJECT_HIDE,
+            null_mut(),
+            Some(tray_overflow_event_proc),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
 
         let state_ptr = GetWindowLongPtrW(hwnd, 0) as *mut AppState;
         if !state_ptr.is_null() && (*state_ptr).is_overlay_wanted() {
@@ -1475,6 +1564,9 @@ pub fn run_event_loop() {
         OVERLAY_HWND.store(0, Ordering::Relaxed);
         if !hook.is_null() {
             UnhookWinEvent(hook);
+        }
+        if !tray_overflow_hook.is_null() {
+            UnhookWinEvent(tray_overflow_hook);
         }
     }
 }
@@ -1503,5 +1595,30 @@ mod tests {
 
         assert!(state.update(false, start + Duration::from_millis(2700)));
         assert!(!state.update(false, start + Duration::from_millis(3300)));
+    }
+
+    #[test]
+    fn tray_overflow_overlap_requires_intersecting_bounds() {
+        let overlay = RECT {
+            left: 100,
+            top: 100,
+            right: 200,
+            bottom: 140,
+        };
+        let overlapping_popup = RECT {
+            left: 180,
+            top: 50,
+            right: 280,
+            bottom: 120,
+        };
+        let separate_popup = RECT {
+            left: 201,
+            top: 100,
+            right: 300,
+            bottom: 140,
+        };
+
+        assert!(rectangles_intersect(&overlay, &overlapping_popup));
+        assert!(!rectangles_intersect(&overlay, &separate_popup));
     }
 }
