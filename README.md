@@ -75,7 +75,7 @@ Unlike Electron or .NET overlays, NetSpeedMonitor uses direct Win32 + GDI+ layer
 - **Units:** `KB/s, MB/s (Bytes)` or `Kbps, Mbps (Bits)`
 - **Position:**
   - `Taskbar (Right - Next to Tray)`
-  - `Taskbar (Left Side)`
+  - `Taskbar (Left Side)` — automatically leaves room for Windows 11 Widgets when enabled
   - `Floating (Draggable)`
   - `Nudge Left / Right (±10px, ±50px)` & `Reset Taskbar Offset`
 - **Adapter:** `Auto (Active Internet Route)`, `All Physical NICs`, or any connected interface individually

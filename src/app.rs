@@ -7,12 +7,18 @@ use crate::speed::{
     format_speed, format_total_bytes, list_connected_adapters,
 };
 use std::ptr::{null, null_mut};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicIsize, Ordering};
-use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use std::time::{Duration, Instant};
+use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, REG_DWORD, RegCloseKey, RegOpenKeyExW,
+    RegQueryValueExW,
+};
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
 use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
@@ -46,8 +52,119 @@ const WM_MOUSELEAVE: u32 = 0x02A3;
 const WM_TRAY_ICON: u32 = WM_USER + 100;
 const WM_ENSURE_TOPMOST: u32 = WM_USER + 101;
 const TIMER_SAMPLE_ID: usize = 1;
+const WINDOWS_11_WIDGETS_RESERVE_DIP: f32 = 150.0;
+const FULLSCREEN_HIDE_DELAY: Duration = Duration::from_millis(1500);
+const FULLSCREEN_SHOW_DELAY: Duration = Duration::from_millis(500);
 
 static OVERLAY_HWND: AtomicIsize = AtomicIsize::new(0);
+static IS_WINDOWS_11_OR_LATER: OnceLock<bool> = OnceLock::new();
+
+#[repr(C)]
+struct OsVersionInfoW {
+    size: u32,
+    major: u32,
+    minor: u32,
+    build: u32,
+    platform: u32,
+    service_pack: [u16; 128],
+}
+
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn RtlGetVersion(version_info: *mut OsVersionInfoW) -> i32;
+}
+
+#[derive(Default)]
+struct FullscreenDebouncer {
+    hidden: bool,
+    fullscreen_since: Option<Instant>,
+    windowed_since: Option<Instant>,
+}
+
+impl FullscreenDebouncer {
+    fn update(&mut self, fullscreen: bool, now: Instant) -> bool {
+        if fullscreen {
+            self.windowed_since = None;
+            if !self.hidden {
+                let since = self.fullscreen_since.get_or_insert(now);
+                if now.duration_since(*since) >= FULLSCREEN_HIDE_DELAY {
+                    self.hidden = true;
+                    self.fullscreen_since = None;
+                }
+            }
+        } else {
+            self.fullscreen_since = None;
+            if self.hidden {
+                let since = self.windowed_since.get_or_insert(now);
+                if now.duration_since(*since) >= FULLSCREEN_SHOW_DELAY {
+                    self.hidden = false;
+                    self.windowed_since = None;
+                }
+            } else {
+                self.windowed_since = None;
+            }
+        }
+        self.hidden
+    }
+}
+
+fn is_windows_11_or_later() -> bool {
+    *IS_WINDOWS_11_OR_LATER.get_or_init(|| {
+        let mut version = OsVersionInfoW {
+            size: std::mem::size_of::<OsVersionInfoW>() as u32,
+            major: 0,
+            minor: 0,
+            build: 0,
+            platform: 0,
+            service_pack: [0; 128],
+        };
+        unsafe {
+            RtlGetVersion(&mut version);
+        }
+        version.major > 10 || (version.major == 10 && version.build >= 22_000)
+    })
+}
+
+fn is_taskbar_widgets_enabled() -> bool {
+    let key = to_wide_null("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced");
+    let value = to_wide_null("TaskbarDa");
+    let mut hkey: HKEY = null_mut();
+    unsafe {
+        if RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            0,
+            KEY_QUERY_VALUE,
+            &mut hkey,
+        ) != ERROR_SUCCESS
+        {
+            return false;
+        }
+
+        let mut enabled = 0u32;
+        let mut reg_type = 0u32;
+        let mut size = std::mem::size_of::<u32>() as u32;
+        let status = RegQueryValueExW(
+            hkey,
+            value.as_ptr(),
+            null_mut(),
+            &mut reg_type,
+            (&mut enabled as *mut u32).cast(),
+            &mut size,
+        );
+        RegCloseKey(hkey);
+        status == ERROR_SUCCESS && reg_type == REG_DWORD && size == 4 && enabled != 0
+    }
+}
+
+fn taskbar_left_origin(tray_left: i32, scale: f32, reserve_widgets: bool) -> i32 {
+    let reserve = if reserve_widgets {
+        WINDOWS_11_WIDGETS_RESERVE_DIP
+    } else {
+        0.0
+    };
+    tray_left + ((reserve + 6.0) * scale).round() as i32
+}
 
 const CMD_TOGGLE_ENABLED: u32 = 1000;
 const CMD_TOGGLE_PAUSE: u32 = 1001;
@@ -121,7 +238,7 @@ struct AppState {
     tray_icon: HICON,
     tray_icon_active: bool,
     taskbar_created_msg: u32,
-    hidden_for_fullscreen: bool,
+    fullscreen: FullscreenDebouncer,
 }
 
 impl AppState {
@@ -161,7 +278,7 @@ impl AppState {
             tray_icon,
             tray_icon_active: is_active,
             taskbar_created_msg,
-            hidden_for_fullscreen: false,
+            fullscreen: FullscreenDebouncer::default(),
         }
     }
 
@@ -351,7 +468,7 @@ impl AppState {
     }
 
     fn raise_topmost(&self) {
-        if !self.is_overlay_wanted() || self.hidden_for_fullscreen {
+        if !self.is_overlay_wanted() || self.fullscreen.hidden {
             return;
         }
         unsafe {
@@ -384,15 +501,16 @@ impl AppState {
             DockMode::Floating { .. } => self.hwnd,
         };
 
-        if is_fullscreen_active(self.hwnd, target_mon_hwnd) {
-            self.hidden_for_fullscreen = true;
+        let was_fullscreen = self.fullscreen.hidden;
+        if self.fullscreen.update(
+            is_fullscreen_active(self.hwnd, target_mon_hwnd),
+            Instant::now(),
+        ) {
             unsafe {
                 ShowWindow(self.hwnd, SW_HIDE);
             }
             return;
         }
-        let was_fullscreen = self.hidden_for_fullscreen;
-        self.hidden_for_fullscreen = false;
         if was_fullscreen {
             self.last_render = None;
         }
@@ -489,7 +607,7 @@ impl AppState {
     }
 
     fn redraw(&mut self, force: bool) {
-        if !self.is_overlay_wanted() || self.hidden_for_fullscreen {
+        if !self.is_overlay_wanted() || self.fullscreen.hidden {
             return;
         }
         let (up_str, down_str, cpu_str, mem_str) = self.display_strings();
@@ -945,10 +1063,13 @@ fn compute_taskbar_slot(config: &AppConfig) -> Option<(i32, i32, u32, bool, HWND
             (cx, cy)
         } else {
             let cx = match config.dock_mode {
-                DockMode::TaskbarLeft => (tray_rect.left + gap + offset_px).clamp(
-                    tray_rect.left,
-                    (tray_rect.right - widget_w).max(tray_rect.left),
-                ),
+                DockMode::TaskbarLeft => {
+                    let reserve_widgets = is_windows_11_or_later() && is_taskbar_widgets_enabled();
+                    (taskbar_left_origin(tray_rect.left, scale, reserve_widgets) + offset_px).clamp(
+                        tray_rect.left,
+                        (tray_rect.right - widget_w).max(tray_rect.left),
+                    )
+                }
                 DockMode::TaskbarTrayLeft | DockMode::Floating { .. } => {
                     let anchor_right = if has_notify && notify_rect.left > tray_rect.left {
                         notify_rect.left
@@ -1355,5 +1476,32 @@ pub fn run_event_loop() {
         if !hook.is_null() {
             UnhookWinEvent(hook);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn left_taskbar_position_reserves_space_for_windows_11_widgets() {
+        assert_eq!(taskbar_left_origin(0, 1.0, true), 156);
+        assert_eq!(taskbar_left_origin(0, 1.5, true), 234);
+        assert_eq!(taskbar_left_origin(0, 1.0, false), 6);
+    }
+
+    #[test]
+    fn fullscreen_visibility_ignores_short_transitions() {
+        let start = Instant::now();
+        let mut state = FullscreenDebouncer::default();
+
+        assert!(!state.update(true, start));
+        assert!(!state.update(false, start + Duration::from_secs(1)));
+        assert!(!state.update(true, start + Duration::from_millis(1100)));
+        assert!(!state.update(true, start + Duration::from_millis(2500)));
+        assert!(state.update(true, start + Duration::from_millis(2600)));
+
+        assert!(state.update(false, start + Duration::from_millis(2700)));
+        assert!(!state.update(false, start + Duration::from_millis(3300)));
     }
 }
